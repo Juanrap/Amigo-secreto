@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b3121f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Amigo Secreto Familiar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23b3121f'/%3E%3Crect x='20' y='44' width='60' height='40' rx='5' fill='%23ffcf3f'/%3E%3Crect x='14' y='32' width='72' height='15' rx='4' fill='%23ffe08a'/%3E%3Crect x='45' y='32' width='10' height='52' fill='%231f6b45'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap">
+<style>
+:root{--bg:#fff8f2;--ink:#2a1215;--red:#b3121f;--deep:#7d0a14;--gold:#ffcf3f;--card:#fff;--line:#ecd9d3;--soft:#7a5a5e;--tint:#fdf1ec}
+@media(prefers-color-scheme:dark){:root{--bg:#1a0c0e;--ink:#fbeee8;--card:#2a171a;--line:#4a2b30;--soft:#c9aeb2;--tint:#331d21}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:700;cursor:pointer}
+input,textarea,select{width:100%;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--red);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 16px 18px;background-image:radial-gradient(#ffffff55 1.5px,transparent 2px);background-size:40px 40px}
+header h1{font-size:28px}
+header p{margin:2px 0 0;opacity:.9;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{font-size:22px;margin-bottom:8px;color:var(--red)}
+@media(prefers-color-scheme:dark){.card h2{color:var(--gold)}}
+.pri{background:var(--red);color:#fff}.gold{background:var(--gold);color:#2a1215}.ghost{background:var(--tint);color:var(--ink)}
+.full{width:100%}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.hint{color:var(--soft);font-size:14px;margin:6px 0}
+.err{color:#e23;font-weight:700;min-height:1.2em;margin:6px 0}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border-radius:0;min-height:64px;padding:6px 2px;color:var(--soft);font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button b{font-size:22px;line-height:1}
+nav button.on{color:var(--red)}
+@media(prefers-color-scheme:dark){nav button.on{color:var(--gold)}}
+.who{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+.who button{width:100%;text-align:left;background:var(--tint);color:var(--ink)}
+.big{font-family:Fredoka,sans-serif;font-size:44px;color:var(--red);text-align:center;margin:6px 0;overflow-wrap:anywhere}
+@media(prefers-color-scheme:dark){.big{color:var(--gold)}}
+.pill{display:inline-block;background:var(--tint);border-radius:999px;padding:5px 12px;font-weight:700;margin:3px}
+.wl{margin:6px 0 0;padding-left:20px}.wl li{margin:3px 0;overflow-wrap:anywhere}
+.person{border-top:2px solid var(--line);padding:12px 0}.person:first-of-type{border-top:0}
+.me{background:var(--tint);border-radius:12px;padding:12px;border:0}
+.msg{background:var(--tint);border-radius:14px;padding:10px 12px;margin:8px 0}
+.msg b{display:block;font-size:14px}.msg small{color:var(--soft);font-size:13px}
+.msg p{margin:2px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.gift{display:block;margin:10px auto;width:170px;background:none;padding:0;min-height:0}
+.gift .lid{transition:transform .7s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 100%}
+.gift.open .lid{transform:translateY(-38%) rotate(-14deg)}
+.del{background:none;color:var(--soft);min-height:32px;padding:0 8px}
+.chk{display:flex;align-items:center;gap:8px;margin:8px 0}.chk input{width:22px;min-height:22px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>🎁 Amigo Secreto</h1><p id="sub">Familiar</p></header>
+<main id="app"><div class="card"><p>Cargando…</p></div></main>
+<nav id="nav" hidden>
+  <button data-t="inicio"><b>🎁</b>Mi amigo</button>
+  <button data-t="deseos"><b>📝</b>Deseos</button>
+  <button data-t="muro"><b>💬</b>Muro</button>
+  <button data-t="org" id="navorg" hidden><b>⚙️</b>Organizar</button>
+</nav>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+// ======== PEGA AQUÍ TU CONFIGURACIÓN DE FIREBASE ========
+const firebaseConfig = {
+  apiKey: "AIzaSyC8vpX6B9Ha3p-nNjWuqbu8tvtr3_2g3Ow",
+  authDomain: "amigo-secreto-4f9d4.firebaseapp.com",
+  projectId: "amigo-secreto-4f9d4",
+  storageBucket: "amigo-secreto-4f9d4.firebasestorage.app",
+  messagingSenderId: "426713364064",
+  appId: "1:426713364064:web:ea4cf5f761879dd744b505"
+};
+// ========================================================
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=$('#app');
+if(firebaseConfig.apiKey==='PEGAR_AQUI'){app.innerHTML='<div class="card"><h2>Falta configurar</h2><p>Pega la configuración de Firebase en el archivo index.html.</p></div>';throw 0}
+firebase.initializeApp(firebaseConfig);
+const db=firebase.firestore();
+const CFG=db.doc('juego/config');
+
+// ---------- cripto: cada persona tiene su llave; solo su celular puede leer su resultado ----------
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const RSA={name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'};
+async function pinKey(pin,salt){const k=await crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function newKeys(pin){
+  const kp=await crypto.subtle.generateKey(RSA,true,['encrypt','decrypt']);
+  const pub=b64(await crypto.subtle.exportKey('spki',kp.publicKey));
+  const priv=await crypto.subtle.exportKey('pkcs8',kp.privateKey);
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await pinKey(pin,salt),priv);
+  return{pub,priv:b64(priv),wrap:{s:b64(salt),i:b64(iv),c:b64(ct)}};
+}
+async function unwrap(p,pin){const k=await pinKey(pin,unb64(p.wrap.s));return b64(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p.wrap.i)},k,unb64(p.wrap.c)))}
+async function seal(pub,txt){const k=await crypto.subtle.importKey('spki',unb64(pub),RSA,false,['encrypt']);return b64(await crypto.subtle.encrypt({name:'RSA-OAEP'},k,te.encode(txt)))}
+async function open_(priv,c){const k=await crypto.subtle.importKey('pkcs8',unb64(priv),RSA,false,['decrypt']);return td.decode(await crypto.subtle.decrypt({name:'RSA-OAEP'},k,unb64(c)))}
+
+// ---------- estado ----------
+let me=null;try{me=JSON.parse(localStorage.getItem('as-me')||'null')}catch(e){}
+const saveMe=()=>{try{localStorage.setItem('as-me',JSON.stringify(me))}catch(e){}};
+let cfg={},people=[],msgs=[],tab='inicio',myResult=null,giftOpen=false,started=false;
+const P=id=>people.find(p=>p.id===id);
+
+db.collection('personas').onSnapshot(s=>{people=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.t||0)-(b.t||0));if(me&&!P(me.id)&&s.size&&!s.metadata.fromCache){me=null;saveMe()}render()});
+CFG.onSnapshot(s=>{cfg=s.exists?s.data():{};if(me&&cfg.sorteo!==me.sorteo){myResult=null;giftOpen=false}render();loadResult()});
+db.collection('muro').orderBy('t','desc').limit(100).onSnapshot(s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()}));if(tab==='muro')render()});
+
+async function loadResult(){
+  if(!me||!cfg.sorteo||myResult)return;
+  try{const d=await db.doc('sorteo/'+me.id).get();if(!d.exists||d.data().n!==cfg.sorteo)return;myResult=JSON.parse(await open_(me.priv,d.data().c));me.sorteo=cfg.sorteo;saveMe();render()}catch(e){console.log(e)}
+}
+
+// ---------- pantallas ----------
+function render(){
+  $('#sub').textContent=cfg.nombre||'Familiar';
+  if(!me){$('#nav').hidden=true;return renderLogin()}
+  $('#nav').hidden=false;$('#navorg').hidden=cfg.admin!==me.id;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  const active=document.activeElement;if(active&&active.matches('textarea,input')&&app.contains(active))return; // no borrar lo que escribe
+  ({inicio:renderInicio,deseos:renderDeseos,muro:renderMuro,org:renderOrg}[tab]||renderInicio)();
+}
+let loginSel=null;
+function renderLogin(){
+  if(document.activeElement&&app.contains(document.activeElement)&&document.activeElement.matches('input'))return;
+  const sel=loginSel&&P(loginSel);
+  app.innerHTML=sel?`<div class="card"><h2>Hola, ${esc(sel.nombre)}</h2><label for="lpin">Tu clave de 4 números</label><input id="lpin" inputmode="numeric" maxlength="4" type="password" autocomplete="off"><div class="err" id="lerr"></div><div class="row"><button class="ghost" id="back">Atrás</button><button class="pri" id="lgo">Entrar</button></div></div>`:
+  `<div class="card"><h2>¿Eres nuevo?</h2><p class="hint">Escribe tu nombre e inventa una clave de 4 números. Con ella entras desde cualquier celular.</p><label for="nn">Tu nombre</label><input id="nn" maxlength="25" autocomplete="off" placeholder="ej. Tía Marta"><label for="np">Clave de 4 números</label><input id="np" inputmode="numeric" maxlength="4" type="password" autocomplete="off"><div class="err" id="nerr"></div><button class="pri full" id="join">${cfg.sorteo?'El sorteo ya se hizo':'Unirme al juego'}</button></div>`+
+  (people.length?`<div class="card"><h2>¿Ya te uniste?</h2><p class="hint">Toca tu nombre.</p><ul class="who">${people.map(p=>`<li><button data-id="${esc(p.id)}">${esc(p.nombre)}</button></li>`).join('')}</ul></div>`:'');
+}
+app.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(!me){
+    if(t.dataset.id){loginSel=t.dataset.id;renderLogin();$('#lpin').focus();return}
+    if(t.id==='back'){loginSel=null;renderLogin();return}
+    if(t.id==='lgo'){const p=P(loginSel),pin=$('#lpin').value;t.disabled=true;$('#lerr').textContent='Revisando…';try{const priv=await unwrap(p,pin);me={id:p.id,nombre:p.nombre,priv};saveMe();loginSel=null;tab='inicio';render();loadResult()}catch(_){$('#lerr').textContent='Clave incorrecta';t.disabled=false}return}
+    if(t.id==='join'){
+      const n=$('#nn').value.trim(),pin=$('#np').value.trim();
+      if(cfg.sorteo){$('#nerr').textContent='El sorteo ya se hizo. Pídele al organizador que lo repita.';return}
+      if(!n){$('#nerr').textContent='Escribe tu nombre';return}
+      if(!/^\d{4}$/.test(pin)){$('#nerr').textContent='La clave debe tener 4 números';return}
+      if(people.some(p=>p.nombre.toLowerCase()===n.toLowerCase())){$('#nerr').textContent='Ese nombre ya está. Tócalo abajo para entrar.';return}
+      t.disabled=true;$('#nerr').textContent='Creando tu llave secreta…';
+      const k=await newKeys(pin);const ref=db.collection('personas').doc();
+      await ref.set({nombre:n,pub:k.pub,wrap:k.wrap,deseos:[],t:Date.now()});
+      if(!cfg.admin)await CFG.set({admin:ref.id},{merge:true});
+      me={id:ref.id,nombre:n,priv:k.priv};saveMe();tab='inicio';render();return;
+    }
+    return;
+  }
+  if(t.id==='gift'){giftOpen=true;t.classList.add('open');setTimeout(render,650);return}
+  if(t.id==='share'){const url=location.href.split('#')[0];const txt=`🎁 ¡Juguemos amigo secreto! Entra aquí, escribe tu nombre y una clave, y anota tus deseos:\n${url}`;location.href='https://wa.me/?text='+encodeURIComponent(txt);return}
+  if(t.id==='addw'){const v=$('#nw').value.trim();if(!v)return;const p=P(me.id);const d=[...(p.deseos||[]),v].slice(0,15);$('#nw').value='';$('#nw').blur();await db.doc('personas/'+me.id).update({deseos:d});return}
+  if(t.dataset.dw!==undefined){const p=P(me.id);const d=(p.deseos||[]).filter((_,i)=>i!==+t.dataset.dw);await db.doc('personas/'+me.id).update({deseos:d});return}
+  if(t.id==='send'){const v=$('#mt').value.trim();if(!v)return;const anon=$('#anon').checked;t.disabled=true;await db.collection('muro').add({de:anon?'':me.nombre,txt:v.slice(0,500),t:Date.now()});$('#mt').value='';$('#mt').blur();t.disabled=false;render();return}
+  if(t.dataset.dm){if(cfg.admin===me.id)await db.doc('muro/'+t.dataset.dm).delete();return}
+  if(t.id==='saveCfg'){await CFG.set({nombre:$('#cn').value.trim(),presupuesto:$('#cb').value.trim(),fecha:$('#cf').value.trim()},{merge:true});$('#cfgok').textContent='Guardado ✓';return}
+  if(t.id==='draw')return doDraw(t);
+  if(t.dataset.kick){if(confirmBox(t,'¿Seguro? Toca otra vez para quitar'))await db.doc('personas/'+t.dataset.kick).delete();return}
+  if(t.id==='logout'){if(confirmBox(t,'Toca otra vez para salir')){me=null;myResult=null;saveMe();render()}return}
+});
+function confirmBox(t,txt){if(t.dataset.sure)return true;t.dataset.sure=1;t.textContent=txt;setTimeout(()=>{delete t.dataset.sure;render()},3000);return false}
+app.addEventListener('change',async e=>{const s=e.target.closest('select[data-ex]');if(s)await db.doc('personas/'+s.dataset.ex).update({no:s.value})});
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;document.activeElement?.blur();render();scrollTo(0,0)});
+
+const info=()=>`${cfg.presupuesto?`<span class="pill">💰 ${esc(cfg.presupuesto)}</span>`:''}${cfg.fecha?`<span class="pill">📅 ${esc(cfg.fecha)}</span>`:''}`;
+const wl=p=>(p&&p.deseos&&p.deseos.length)?`<ul class="wl">${p.deseos.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:'<p class="hint">Todavía no ha escrito deseos.</p>';
+
+function renderInicio(){
+  let top;
+  if(!cfg.sorteo)top=`<div class="card"><h2>Esperando el sorteo ⏳</h2><p>Van <b>${people.length}</b> personas: ${people.map(p=>esc(p.nombre)).join(', ')}.</p><p class="hint">Cuando estén todos, el organizador hace el sorteo y aquí te aparece tu amigo secreto. Mientras, anota tus deseos.</p><button class="gold full" id="share">📲 Invitar por WhatsApp</button></div>`;
+  else if(!myResult)top=`<div class="card"><h2>Ya hubo sorteo 🎉</h2><p class="hint">Buscando tu resultado… Si entraste después del sorteo, pídele al organizador que lo repita.</p></div>`;
+  else if(!giftOpen)top=`<div class="card" style="text-align:center"><h2>¡Ya tienes amigo secreto!</h2><p class="hint">Toca el regalo para abrirlo 👇</p><button class="gift" id="gift" aria-label="Abrir regalo"><svg viewBox="0 0 100 100"><rect x="14" y="42" width="72" height="52" rx="6" fill="#b3121f"/><rect x="45" y="42" width="10" height="52" fill="#ffcf3f"/><g class="lid"><rect x="8" y="30" width="84" height="16" rx="5" fill="#d4202e"/><rect x="45" y="30" width="10" height="16" fill="#ffcf3f"/><path d="M50 30 C38 8 20 16 30 28 Z M50 30 C62 8 80 16 70 28 Z" fill="#ffcf3f"/></g></svg></button></div>`;
+  else{const r=P(myResult.r);top=`<div class="card" style="text-align:center"><p class="hint">Tu amigo secreto es</p><div class="big">${esc(r?r.nombre:myResult.n)}</div>${info()}<p class="hint">🤫 No le cuentes a nadie.</p></div><div class="card"><h2>Lo que desea</h2>${wl(r)}</div>`}
+  app.innerHTML=`<div class="card" style="padding:12px 16px"><b>Hola, ${esc(me.nombre)} 👋</b> ${info()}</div>`+top+`<button class="ghost full" id="logout">Salir de este celular</button>`;
+}
+function renderDeseos(){
+  const mine=P(me.id)||{};
+  app.innerHTML=`<div class="card me"><h2>Mis deseos</h2>${(mine.deseos||[]).length?`<ul class="wl">${mine.deseos.map((d,i)=>`<li>${esc(d)} <button class="del" data-dw="${i}" aria-label="Borrar">✕</button></li>`).join('')}</ul>`:'<p class="hint">Escribe ideas de regalos que te gustaría recibir.</p>'}<div class="row" style="margin-top:8px"><input id="nw" maxlength="120" placeholder="ej. Unos audífonos, talla M…"><button class="pri" id="addw" style="flex:0 0 auto">Agregar</button></div></div>
+  <div class="card"><h2>Los deseos de todos</h2>${people.filter(p=>p.id!==me.id).map(p=>`<div class="person"><b>${esc(p.nombre)}</b>${wl(p)}</div>`).join('')||'<p class="hint">Aún no hay nadie más.</p>'}</div>`;
+}
+function renderMuro(){
+  const fmt=t=>new Date(t).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+  app.innerHTML=`<div class="card"><h2>Muro familiar</h2><textarea id="mt" rows="3" maxlength="500" placeholder="Escribe algo para todos… o una pista para tu amigo secreto 😉"></textarea><label class="chk"><input type="checkbox" id="anon"> Enviar como anónimo 🎅</label><button class="pri full" id="send">Publicar</button></div>`+
+  (msgs.map(m=>`<div class="msg"><b>${m.de?esc(m.de):'🎅 Anónimo'}</b><p>${esc(m.txt)}</p><small>${fmt(m.t)}</small>${cfg.admin===me.id?` <button class="del" data-dm="${esc(m.id)}">Borrar</button>`:''}</div>`).join('')||'<p class="hint" style="text-align:center">Nadie ha escrito todavía.</p>');
+}
+function renderOrg(){
+  app.innerHTML=`<div class="card"><h2>Datos del juego</h2><label for="cn">Nombre del grupo</label><input id="cn" value="${esc(cfg.nombre||'')}" placeholder="ej. Familia Rodríguez 2026"><div class="row"><div><label for="cb">Presupuesto</label><input id="cb" value="${esc(cfg.presupuesto||'')}" placeholder="$50.000"></div><div><label for="cf">Fecha</label><input id="cf" value="${esc(cfg.fecha||'')}" placeholder="24 de diciembre"></div></div><div class="row" style="margin-top:10px"><button class="pri" id="saveCfg">Guardar</button><span id="cfgok" class="hint" style="align-self:center"></span></div></div>
+  <div class="card"><h2>Participantes (${people.length})</h2><p class="hint">Si quieres, elige a quién no le puede tocar a cada uno (ej. su pareja).</p>${people.map(p=>`<div class="person"><div class="row" style="align-items:center"><b>${esc(p.nombre)}${p.id===cfg.admin?' ⭐':''}</b>${p.id!==me.id?`<button class="del" style="flex:0 0 auto" data-kick="${esc(p.id)}">Quitar</button>`:''}</div><select data-ex="${esc(p.id)}" aria-label="A ${esc(p.nombre)} no le puede tocar"><option value="">Le puede tocar cualquiera</option>${people.filter(q=>q.id!==p.id).map(q=>`<option value="${esc(q.id)}"${p.no===q.id?' selected':''}>No: ${esc(q.nombre)}</option>`).join('')}</select></div>`).join('')}</div>
+  <div class="card"><h2>Sorteo</h2><p class="hint">${cfg.sorteo?'El sorteo ya se hizo. Si alguien nuevo entró, puedes repetirlo (todos reciben un nombre nuevo).':'Hazlo cuando estén todos. Nadie, ni tú, puede ver los resultados de los demás.'}</p><div class="err" id="derr"></div><button class="gold full" id="draw">${cfg.sorteo?'🔁 Repetir sorteo':'🎲 Hacer el sorteo'}</button></div>`;
+}
+async function doDraw(t){
+  const n=people,k=n.length;
+  if(k<3){$('#derr').textContent='Se necesitan al menos 3 personas.';return}
+  if(cfg.sorteo&&!confirmBox(t,'¿Seguro? Toca otra vez para repetir'))return;
+  let res=null;
+  for(let x=0;x<5000&&!res;x++){const a=n.map((_,i)=>i);for(let i=k-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+    if(a.every((g,i)=>n[g].no!==n[a[(i+1)%k]].id))res=a.map((g,i)=>[n[g],n[a[(i+1)%k]]])}
+  if(!res){$('#derr').textContent='Con esas restricciones no hay sorteo posible.';return}
+  t.disabled=true;t.textContent='Sorteando…';
+  const num=(cfg.sorteo||0)+1,batch=db.batch();
+  for(const [g,r] of res)batch.set(db.doc('sorteo/'+g.id),{c:await seal(g.pub,JSON.stringify({r:r.id,n:r.nombre})),n:num});
+  batch.set(CFG,{sorteo:num},{merge:true});await batch.commit();
+  myResult=null;giftOpen=false;tab='inicio';render();
+}
+render();
+}
+</script>
+</body>
+</html>
