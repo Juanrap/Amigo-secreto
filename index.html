@@ -13,6 +13,7 @@
 :root{--bg:#fff8f2;--ink:#2a1215;--red:#b3121f;--deep:#7d0a14;--gold:#ffcf3f;--card:#fff;--line:#ecd9d3;--soft:#7a5a5e;--tint:#fdf1ec}
 @media(prefers-color-scheme:dark){:root{--bg:#1a0c0e;--ink:#fbeee8;--card:#2a171a;--line:#4a2b30;--soft:#c9aeb2;--tint:#331d21}}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.1;margin:0}
 button,input,textarea,select{font:inherit;font-size:16px}
@@ -119,6 +120,8 @@ async function newKeys(pin){
   const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await pinKey(pin,salt),priv);
   return{pub,priv:b64(priv),wrap:{s:b64(salt),i:b64(iv),c:b64(ct)}};
 }
+async function wrapPriv(priv,pin){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await pinKey(pin,salt),unb64(priv));return{s:b64(salt),i:b64(iv),c:b64(ct)}}
+const newSes=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
 async function unwrap(p,pin){const k=await pinKey(pin,unb64(p.wrap.s));return b64(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(p.wrap.i)},k,unb64(p.wrap.c)))}
 async function seal(pub,txt){const k=await crypto.subtle.importKey('spki',unb64(pub),RSA,false,['encrypt']);return b64(await crypto.subtle.encrypt({name:'RSA-OAEP'},k,te.encode(txt)))}
 async function unseal(priv,c){const k=await crypto.subtle.importKey('pkcs8',unb64(priv),RSA,false,['decrypt']);return td.decode(await crypto.subtle.decrypt({name:'RSA-OAEP'},k,unb64(c)))}
@@ -128,6 +131,7 @@ const ls={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
 let me=ls.get('as-me',null);
 const saveMe=()=>ls.set('as-me',me);
 let seen=ls.get('as-seen',{});
+let orgOk=0,pinOpen=false,pinMsg='';app.addEventListener('toggle',e=>{if(e.target.id==='pinbox')pinOpen=e.target.open},true);const adm=()=>isAdmin()&&Date.now()-orgOk<600000;
 let cfg={},people=[],msgs=[],tab='inicio',myResult=null,giftOpen=false,loginSel=null,editId=null,peopleReady=false;
 let toSanta=[],fromSanta=[],revealedRaw=[],revIdx=-1,unsubA=null,unsubB=null,threadA=null,threadB=null,resealing=false;
 const P=id=>people.find(p=>p.id===id);
@@ -138,6 +142,7 @@ db.collection('personas').onSnapshot(s=>{
   people=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.t||0)-(b.t||0));
   if(!s.metadata.fromCache)peopleReady=true;
   if(me&&peopleReady&&!P(me.id)){logout();return}
+  if(me&&P(me.id)&&(P(me.id).ses||null)!==(me.ses||null)){logout();return}
   if(me&&P(me.id)&&P(me.id).nombre!==me.nombre){me.nombre=P(me.id).nombre;saveMe()}
   render();adminWork();if(me&&!myResult&&cfg.sorteo)loadResult();
 });
@@ -184,6 +189,7 @@ async function adminWork(){
 
 // ---------- pantallas ----------
 function render(){
+  if(tab!=='org')orgOk=0;
   $('#sub').textContent=cfg.nombre||'Familiar';
   if(!me){$('#nav').hidden=true;return renderLogin()}
   $('#nav').hidden=false;$('#navorg').hidden=!isAdmin();
@@ -207,11 +213,11 @@ app.addEventListener('click',async e=>{
   if(!me){
     if(t.dataset.id){loginSel=t.dataset.id;renderLogin();($('#lpin')||$('#rpin')).focus();return}
     if(t.id==='back'){loginSel=null;renderLogin();return}
-    if(t.id==='lgo'){const p=P(loginSel),pin=$('#lpin').value;t.disabled=true;$('#lerr').textContent='Revisando…';try{const priv=await unwrap(p,pin);me={id:p.id,nombre:p.nombre,priv};saveMe();loginSel=null;tab='inicio';render();loadResult();watchThreads()}catch(_){$('#lerr').textContent='Clave incorrecta';t.disabled=false}return}
+    if(t.id==='lgo'){const p=P(loginSel),pin=$('#lpin').value;t.disabled=true;$('#lerr').textContent='Revisando…';try{const priv=await unwrap(p,pin);me={id:p.id,nombre:p.nombre,priv,ses:p.ses||null};saveMe();loginSel=null;tab='inicio';render();loadResult();watchThreads()}catch(_){$('#lerr').textContent='Clave incorrecta';t.disabled=false}return}
     if(t.id==='rgo'){const p=P(loginSel),pin=$('#rpin').value.trim();if(!/^\d{4}$/.test(pin)){$('#lerr').textContent='La clave debe tener 4 números';return}
-      t.disabled=true;$('#lerr').textContent='Creando tu llave nueva…';const k=await newKeys(pin);
-      await db.doc('personas/'+p.id).update({pub:k.pub,wrap:k.wrap,reset:false,pendiente:!!cfg.sorteo});
-      me={id:p.id,nombre:p.nombre,priv:k.priv};saveMe();loginSel=null;tab='inicio';render();watchThreads();return}
+      t.disabled=true;$('#lerr').textContent='Creando tu llave nueva…';const k=await newKeys(pin);const ss=newSes();
+      await db.doc('personas/'+p.id).update({pub:k.pub,wrap:k.wrap,reset:false,pendiente:!!cfg.sorteo,ses:ss});
+      me={id:p.id,nombre:p.nombre,priv:k.priv,ses:ss};saveMe();loginSel=null;tab='inicio';render();watchThreads();return}
     if(t.id==='join'){
       const n=$('#nn').value.trim(),pin=$('#np').value.trim();
       if(!n){$('#nerr').textContent='Escribe tu nombre';return}
@@ -219,9 +225,9 @@ app.addEventListener('click',async e=>{
       if(nameTaken(n)){$('#nerr').textContent='Ese nombre ya está. Tócalo abajo para entrar.';return}
       t.disabled=true;$('#nerr').textContent='Creando tu llave secreta…';
       const k=await newKeys(pin);const ref=db.collection('personas').doc();
-      await ref.set({nombre:n,pub:k.pub,wrap:k.wrap,deseos:[],t:Date.now()});
+      const ss=newSes();await ref.set({nombre:n,pub:k.pub,wrap:k.wrap,deseos:[],t:Date.now(),ses:ss});
       if(!cfg.admin)await CFG.set({admin:ref.id},{merge:true});
-      me={id:ref.id,nombre:n,priv:k.priv};saveMe();tab='inicio';render();return;
+      me={id:ref.id,nombre:n,priv:k.priv,ses:ss};saveMe();tab='inicio';render();return;
     }
     return;
   }
@@ -235,8 +241,14 @@ app.addEventListener('click',async e=>{
   if(t.dataset.chat){const who=t.dataset.chat,inp=$('#ci'+who),v=inp.value.trim();if(!v)return;t.disabled=true;
     const thread=who==='a'?myResult.r:me.id;await db.collection('secreto/'+thread+'/m').add({yo:who==='b',txt:v.slice(0,400),t:Date.now(),n:cfg.sorteo});
     inp.value='';inp.blur();t.disabled=false;markSeen();render();return}
-  if(t.id==='rename'){const v=$('#myname').value.trim();if(!v)return;if(nameTaken(v,me.id)){$('#rnerr').textContent='Ese nombre ya lo tiene otra persona';return}
-    await db.doc('personas/'+me.id).update({nombre:v});$('#myname').blur();$('#rnerr').textContent='Guardado ✓';return}
+  if(t.id==='chpin'){const a=$('#pa').value.trim(),b=$('#pb').value.trim(),m=$('#pmsg');
+    if(!/^\d{4}$/.test(b)){m.textContent='La clave nueva debe tener 4 números';return}
+    t.disabled=true;m.textContent='Revisando…';let priv;try{priv=await unwrap(P(me.id),a)}catch(_){m.textContent='Tu clave actual no es correcta';t.disabled=false;return}
+    const ss=newSes();me.ses=ss;saveMe();await db.doc('personas/'+me.id).update({wrap:await wrapPriv(priv,b),ses:ss});
+    $('#pa').value='';$('#pb').value='';document.activeElement?.blur();pinMsg='Clave cambiada ✓ Se cerró tu sesión en otros celulares.';m.textContent=pinMsg;t.disabled=false;return}
+  if(t.id==='agate'){const pin=$('#apin').value.trim();t.disabled=true;$('#aerr').textContent='Revisando…';
+    try{await unwrap(P(me.id),pin);orgOk=Date.now();$('#apin').blur();render()}catch(_){$('#aerr').textContent='Clave incorrecta';t.disabled=false}return}
+  if(['saveCfg','draw','undo','reset','revOn','revOff'].includes(t.id)||t.dataset.edit||t.dataset.saveName||t.dataset.unlock||t.dataset.kick){if(!adm()){orgOk=0;render();return}}
   if(t.id==='revNext'){revIdx++;render();return}
   if(t.id==='revBack'){revIdx=-1;render();return}
   if(t.id==='saveCfg'){await CFG.set({nombre:$('#cn').value.trim(),presupuesto:$('#cb').value.trim(),fecha:$('#cf').value.trim()},{merge:true});$('#cfgok').textContent='Guardado ✓';return}
@@ -260,9 +272,9 @@ app.addEventListener('click',async e=>{
   if(t.id==='logout'){if(confirmBox(t,'Toca otra vez para salir'))logout();return}
 });
 function confirmBox(t,txt){if(t.dataset.sure)return true;t.dataset.sure=1;const old=t.textContent;t.textContent=txt;setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent=old}},3500);return false}
-app.addEventListener('change',async e=>{const s=e.target.closest('select[data-ex]');if(s)await db.doc('personas/'+s.dataset.ex).update({no:s.value})});
-app.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='TEXTAREA')return;const b={nw:'addw',cia:'[data-chat=a]',cib:'[data-chat=b]',lpin:'lgo',rpin:'rgo',myname:'rename'}[e.target.id];if(b){e.preventDefault();const el=b.startsWith('[')?$(b):$('#'+b);el&&el.click()}});
-document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;editId=null;document.activeElement?.blur();if(tab==='inicio'&&giftOpen)markSeen();render();scrollTo(0,0)});
+app.addEventListener('change',async e=>{const s=e.target.closest('select[data-ex]');if(s&&!adm()){orgOk=0;render();return}if(s)await db.doc('personas/'+s.dataset.ex).update({no:s.value})});
+app.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='TEXTAREA')return;const b={nw:'addw',cia:'[data-chat=a]',cib:'[data-chat=b]',lpin:'lgo',rpin:'rgo',apin:'agate',pb:'chpin'}[e.target.id];if(b){e.preventDefault();const el=b.startsWith('[')?$(b):$('#'+b);el&&el.click()}});
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(tab==='org'&&b.dataset.t!=='org')orgOk=0;tab=b.dataset.t;editId=null;document.activeElement?.blur();if(tab==='inicio'&&giftOpen)markSeen();render();scrollTo(0,0)});
 
 const info=()=>`${cfg.presupuesto?`<span class="pill">💰 ${esc(cfg.presupuesto)}</span>`:''}${cfg.fecha?`<span class="pill">📅 ${esc(cfg.fecha)}</span>`:''}`;
 const wl=p=>(p&&p.deseos&&p.deseos.length)?`<ul class="wl">${p.deseos.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:'<p class="hint">Todavía no ha escrito deseos.</p>';
@@ -293,7 +305,7 @@ function renderInicio(){
     <div class="card"><h2>💬 Pregúntale a ${esc(rn)}</h2><p class="hint">No sabrá que eres tú. Pregúntale la talla, el color… lo que necesites.</p>${chat(toSanta,false,esc(rn),'a','Escribe tu pregunta…')}</div>
     <div class="card"><h2>🎅 Te escribe quien te regala</h2><p class="hint">Aquí te llegan las preguntas de tu amigo secreto. Tú no sabes quién es.</p>${chat(fromSanta,true,'🎅 Amigo secreto','b','Responde aquí…')}</div>`}
   app.innerHTML=`<div class="card" style="padding:12px 16px"><b>Hola, ${esc(me.nombre)} 👋</b> ${info()}</div>`+(isAdmin()?avisoNuevos():'')+top+
-  `<div class="card"><h2>Mi nombre</h2><div class="row"><input id="myname" maxlength="25" value="${esc(me.nombre)}"><button class="ghost" id="rename" style="flex:0 0 auto">Corregir</button></div><div class="hint" id="rnerr"></div></div>
+  `<details class="card" id="pinbox"${pinOpen?' open':''}><summary><b>🔑 Cambiar mi clave</b></summary><label for="pa">Clave actual</label><input id="pa" inputmode="numeric" maxlength="4" type="password" autocomplete="off"><label for="pb">Clave nueva (4 números)</label><input id="pb" inputmode="numeric" maxlength="4" type="password" autocomplete="off"><button class="ghost full" id="chpin" style="margin-top:10px">Cambiar clave</button><div class="hint" id="pmsg">${esc(pinMsg)}</div><p class="hint">¿Tu nombre está mal escrito? Pídele al organizador que lo corrija.</p></details>
   <button class="ghost full" id="logout">Salir de este celular</button>`;
 }
 function renderDeseos(){
@@ -308,6 +320,7 @@ function renderMuro(){
 const nuevos=()=>cfg.sorteo?people.filter(p=>(p.t||0)>(cfg.sorteoT||0)&&cfg.sorteoT):[];
 const avisoNuevos=()=>{const n=nuevos();return n.length?`<div class="card" style="border-color:#e23"><h2>⚠️ Repite el sorteo</h2><p>${n.map(p=>esc(p.nombre)).join(', ')} ${n.length>1?'entraron':'entró'} después del sorteo y no ${n.length>1?'tienen':'tiene'} amigo secreto. Ve a ⚙️ Organizar y toca “Repetir sorteo”.</p></div>`:''};
 function renderOrg(){
+  if(!adm()){app.innerHTML=`<div class="card"><h2>🔒 Zona del organizador</h2><p>Escribe tu clave para entrar.</p><input id="apin" inputmode="numeric" maxlength="4" type="password" autocomplete="off"><div class="err" id="aerr"></div><button class="pri full" id="agate">Entrar</button><p class="hint">Se vuelve a bloquear al salir de esta pestaña.</p></div>`;return}
   app.innerHTML=avisoNuevos()+`<div class="card"><h2>Datos del juego</h2><label for="cn">Nombre del grupo</label><input id="cn" value="${esc(cfg.nombre||'')}" placeholder="ej. Familia Rodríguez 2026"><div class="row"><div><label for="cb">Presupuesto</label><input id="cb" value="${esc(cfg.presupuesto||'')}" placeholder="$50.000"></div><div><label for="cf">Fecha</label><input id="cf" value="${esc(cfg.fecha||'')}" placeholder="24 de diciembre"></div></div><div class="row" style="margin-top:10px"><button class="pri" id="saveCfg">Guardar</button><span id="cfgok" class="hint" style="align-self:center"></span></div></div>
   <div class="card"><h2>Participantes (${people.length})</h2><p class="hint">✏️ corrige el nombre · 🔓 desbloquea a quien olvidó su clave · y elige a quién no le puede tocar (ej. su pareja).</p>${people.map(p=>`<div class="person">${editId===p.id?`<div class="row"><input id="en" maxlength="25" value="${esc(p.nombre)}"><button class="pri" data-save-name="1" style="flex:0 0 auto">Guardar</button></div><div class="err" id="enerr"></div>`:`<div class="prow"><b>${esc(p.nombre)}${p.id===cfg.admin?' ⭐':''}${p.reset?' <span class="pill">🔓 desbloqueado</span>':''}${p.pendiente?' <span class="pill">⏳ recuperando</span>':''}</b><span><button class="del" data-edit="${esc(p.id)}" aria-label="Corregir nombre">✏️</button>${p.id!==me.id?`<button class="del" data-unlock="${esc(p.id)}" aria-label="Desbloquear">🔓</button><button class="del" data-kick="${esc(p.id)}">Quitar</button>`:''}</span></div>`}<select data-ex="${esc(p.id)}" aria-label="A ${esc(p.nombre)} no le puede tocar"><option value="">Le puede tocar cualquiera</option>${people.filter(q=>q.id!==p.id).map(q=>`<option value="${esc(q.id)}"${p.no===q.id?' selected':''}>No: ${esc(q.nombre)}</option>`).join('')}</select></div>`).join('')}</div>
   <div class="card"><h2>Sorteo</h2><p class="hint">${cfg.sorteo?'El sorteo ya se hizo. Si alguien nuevo entró, puedes repetirlo (todos reciben un nombre nuevo).':'Hazlo cuando estén todos. Nadie, ni tú, puede ver los resultados de los demás.'}</p><div class="err" id="derr"></div><button class="gold full" id="draw">${cfg.sorteo?'🔁 Repetir sorteo':'🎲 Hacer el sorteo'}</button>${cfg.sorteo?'<button class="ghost full" id="undo" style="margin-top:8px">↩️ Anular sorteo</button><p class="hint">Anular deja a todos esperando el sorteo, sin borrar participantes ni deseos.</p>':''}</div>
