@@ -241,6 +241,11 @@ app.addEventListener('click',async e=>{
   if(t.id==='revBack'){revIdx=-1;render();return}
   if(t.id==='saveCfg'){await CFG.set({nombre:$('#cn').value.trim(),presupuesto:$('#cb').value.trim(),fecha:$('#cf').value.trim()},{merge:true});$('#cfgok').textContent='Guardado ✓';return}
   if(t.id==='draw')return doDraw(t);
+  if(t.id==='undo'){if(!confirmBox(t,'¿Seguro? Toca otra vez para anular'))return;t.disabled=true;t.textContent='Anulando…';
+    const refs=[];for(const c of ['sorteo','respaldo','revelado'])(await db.collection(c).get()).docs.forEach(d=>refs.push(d.ref));
+    for(let i=0;i<refs.length;i+=400){const b=db.batch();refs.slice(i,i+400).forEach(r=>b.delete(r));await b.commit()}
+    await CFG.set({ultimo:Math.max(cfg.sorteo||0,cfg.ultimo||0),sorteo:FV.delete(),sorteoT:FV.delete(),revelar:false},{merge:true});
+    myResult=null;giftOpen=false;return}
   if(t.id==='revOn'){if(!confirmBox(t,'¿Seguro? Todos verán quién le regaló a quién. Toca otra vez'))return;await CFG.set({revelar:true},{merge:true});revIdx=-1;tab='inicio';render();return}
   if(t.id==='revOff'){await CFG.set({revelar:false},{merge:true});return}
   if(t.dataset.edit){editId=t.dataset.edit;render();const i=$('#en');if(i){i.focus();i.select()}return}
@@ -305,7 +310,7 @@ const avisoNuevos=()=>{const n=nuevos();return n.length?`<div class="card" style
 function renderOrg(){
   app.innerHTML=avisoNuevos()+`<div class="card"><h2>Datos del juego</h2><label for="cn">Nombre del grupo</label><input id="cn" value="${esc(cfg.nombre||'')}" placeholder="ej. Familia Rodríguez 2026"><div class="row"><div><label for="cb">Presupuesto</label><input id="cb" value="${esc(cfg.presupuesto||'')}" placeholder="$50.000"></div><div><label for="cf">Fecha</label><input id="cf" value="${esc(cfg.fecha||'')}" placeholder="24 de diciembre"></div></div><div class="row" style="margin-top:10px"><button class="pri" id="saveCfg">Guardar</button><span id="cfgok" class="hint" style="align-self:center"></span></div></div>
   <div class="card"><h2>Participantes (${people.length})</h2><p class="hint">✏️ corrige el nombre · 🔓 desbloquea a quien olvidó su clave · y elige a quién no le puede tocar (ej. su pareja).</p>${people.map(p=>`<div class="person">${editId===p.id?`<div class="row"><input id="en" maxlength="25" value="${esc(p.nombre)}"><button class="pri" data-save-name="1" style="flex:0 0 auto">Guardar</button></div><div class="err" id="enerr"></div>`:`<div class="prow"><b>${esc(p.nombre)}${p.id===cfg.admin?' ⭐':''}${p.reset?' <span class="pill">🔓 desbloqueado</span>':''}${p.pendiente?' <span class="pill">⏳ recuperando</span>':''}</b><span><button class="del" data-edit="${esc(p.id)}" aria-label="Corregir nombre">✏️</button>${p.id!==me.id?`<button class="del" data-unlock="${esc(p.id)}" aria-label="Desbloquear">🔓</button><button class="del" data-kick="${esc(p.id)}">Quitar</button>`:''}</span></div>`}<select data-ex="${esc(p.id)}" aria-label="A ${esc(p.nombre)} no le puede tocar"><option value="">Le puede tocar cualquiera</option>${people.filter(q=>q.id!==p.id).map(q=>`<option value="${esc(q.id)}"${p.no===q.id?' selected':''}>No: ${esc(q.nombre)}</option>`).join('')}</select></div>`).join('')}</div>
-  <div class="card"><h2>Sorteo</h2><p class="hint">${cfg.sorteo?'El sorteo ya se hizo. Si alguien nuevo entró, puedes repetirlo (todos reciben un nombre nuevo).':'Hazlo cuando estén todos. Nadie, ni tú, puede ver los resultados de los demás.'}</p><div class="err" id="derr"></div><button class="gold full" id="draw">${cfg.sorteo?'🔁 Repetir sorteo':'🎲 Hacer el sorteo'}</button></div>
+  <div class="card"><h2>Sorteo</h2><p class="hint">${cfg.sorteo?'El sorteo ya se hizo. Si alguien nuevo entró, puedes repetirlo (todos reciben un nombre nuevo).':'Hazlo cuando estén todos. Nadie, ni tú, puede ver los resultados de los demás.'}</p><div class="err" id="derr"></div><button class="gold full" id="draw">${cfg.sorteo?'🔁 Repetir sorteo':'🎲 Hacer el sorteo'}</button>${cfg.sorteo?'<button class="ghost full" id="undo" style="margin-top:8px">↩️ Anular sorteo</button><p class="hint">Anular deja a todos esperando el sorteo, sin borrar participantes ni deseos.</p>':''}</div>
   ${cfg.sorteo?`<div class="card"><h2>Gran revelación 🎉</h2><p class="hint">Para el día de la fiesta: todos verán, uno por uno, quién le regaló a quién. Cada persona debe tener la app abierta para aparecer.</p>${cfg.revelar?`<button class="ghost full" id="revOff">Ocultar revelación</button>`:`<button class="gold full" id="revOn">🎉 Activar revelación</button>`}</div>`:''}
   <div class="card"><h2>Empezar de cero</h2><p class="hint">Borra participantes, deseos, mensajes y el sorteo. Todos tendrán que unirse otra vez.</p><button class="ghost full" id="reset">🗑️ Borrar todo</button></div>`;
 }
@@ -319,12 +324,12 @@ async function doDraw(t){
     if(a.every((g,i)=>n[g].no!==n[a[(i+1)%k]].id))res=a.map((g,i)=>[n[g],n[a[(i+1)%k]]])}
   if(!res){$('#derr').textContent='Con esas restricciones no hay sorteo posible.';return}
   t.disabled=true;t.textContent='Sorteando…';
-  const num=(cfg.sorteo||0)+1,adminPub=P(cfg.admin).pub,batch=db.batch();
+  const num=Math.max(cfg.sorteo||0,cfg.ultimo||0)+1,adminPub=P(cfg.admin).pub,batch=db.batch();
   for(const [g,r] of res){const plain=JSON.stringify({r:r.id,n:r.nombre});
     batch.set(db.doc('sorteo/'+g.id),{c:await seal(g.pub,plain),n:num});
     batch.set(db.doc('respaldo/'+g.id),{c:await seal(adminPub,plain),n:num});
     batch.update(db.doc('personas/'+g.id),{pendiente:false})}
-  batch.set(CFG,{sorteo:num,sorteoT:Date.now(),revelar:false},{merge:true});await batch.commit();
+  batch.set(CFG,{sorteo:num,ultimo:num,sorteoT:Date.now(),revelar:false},{merge:true});await batch.commit();
   myResult=null;giftOpen=false;tab='inicio';render();loadResult();
 }
 render();watchThreads();
