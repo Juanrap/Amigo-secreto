@@ -14,6 +14,14 @@
 @media(prefers-color-scheme:dark){:root{--bg:#1a0c0e;--ink:#fbeee8;--card:#2a171a;--line:#4a2b30;--soft:#c9aeb2;--tint:#331d21}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.thumb{display:block;width:130px;height:130px;object-fit:cover;border-radius:12px;margin:6px 0;cursor:zoom-in}
+.mimg{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:12px;margin:8px 0;cursor:zoom-in}
+.fbtn{flex:0 0 auto!important;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;padding:0 16px;font-weight:700;background:var(--tint);color:var(--ink);cursor:pointer;position:relative;margin:0}
+.fbtn:focus-within{outline:3px solid var(--gold)}
+.vh{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.prev{margin:8px 0}.prev img{display:block;max-width:180px;max-height:180px;border-radius:12px;margin-bottom:4px}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+#lb img{max-width:100%;max-height:100%;border-radius:8px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.1;margin:0}
 button,input,textarea,select{font:inherit;font-size:16px}
@@ -72,6 +80,7 @@ nav button{position:relative}.badge{position:absolute;top:6px;left:50%;margin-le
 </head>
 <body>
 <header><h1>🎁 Amigo Secreto</h1><p id="sub">Familiar</p></header>
+<div id="lb" hidden><img alt="Foto ampliada"></div>
 <main id="app"><div class="card"><p>Cargando…</p></div></main>
 <nav id="nav" hidden>
   <button data-t="inicio"><b>🎁</b>Mi amigo<span id="badge" class="badge" hidden></span></button>
@@ -131,7 +140,19 @@ const ls={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
 let me=ls.get('as-me',null);
 const saveMe=()=>ls.set('as-me',me);
 let seen=ls.get('as-seen',{});
-let orgOk=0,pinOpen=false,pinMsg='';app.addEventListener('toggle',e=>{if(e.target.id==='pinbox')pinOpen=e.target.open},true);const adm=()=>isAdmin()&&Date.now()-orgOk<600000;
+let orgOk=0,pinOpen=false,pinMsg='';
+let muroImg='',muroTxt='',muroAnon=false,wishImg='',wishTxt='',fotoMsg='',fotos={};
+const okImg=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s)?s:'';
+async function shrink(file,max=1000){
+  let src;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)})}
+  const w0=src.width,h0=src.height,k=Math.min(1,max/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.round(w0*k);c.height=Math.round(h0*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
+  let q=.75,u=c.toDataURL('image/jpeg',q);while(u.length>650000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}return u}
+const wtext=d=>typeof d==='string'?d:(d&&d.x)||'';
+function fotoTag(id){const v=fotos[id];
+  if(v===undefined){fotos[id]='';db.doc('fotos/'+id).get().then(s=>{fotos[id]=okImg(s.exists&&s.data().img)||'x';render()}).catch(()=>{fotos[id]='x'})}
+  return okImg(v)?`<img class="thumb" src="${v}" alt="Foto del deseo" data-zoom="1">`:(v==='x'?'':'<span class="hint"> 📷 cargando…</span>')}
+const wishItem=d=>`${esc(wtext(d))}${d&&d.f?fotoTag(d.f):''}`;app.addEventListener('toggle',e=>{if(e.target.id==='pinbox')pinOpen=e.target.open},true);const adm=()=>isAdmin()&&Date.now()-orgOk<600000;
 let cfg={},people=[],msgs=[],tab='inicio',myResult=null,giftOpen=false,loginSel=null,editId=null,peopleReady=false;
 let toSanta=[],fromSanta=[],revealedRaw=[],revIdx=-1,unsubA=null,unsubB=null,threadA=null,threadB=null,resealing=false;
 const P=id=>people.find(p=>p.id===id);
@@ -195,7 +216,7 @@ function render(){
   $('#nav').hidden=false;$('#navorg').hidden=!isAdmin();
   const u=unread();$('#badge').hidden=!u;$('#badge').textContent=u;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  const ae=document.activeElement;if(ae&&ae.matches('textarea,input')&&app.contains(ae))return;
+  const ae=document.activeElement;if(ae&&ae.matches('textarea,input:not([type=file]):not([type=checkbox])')&&app.contains(ae))return;
   ({inicio:renderInicio,deseos:renderDeseos,muro:renderMuro,org:renderOrg}[tab]||renderInicio)();
 }
 function renderLogin(){
@@ -233,9 +254,16 @@ app.addEventListener('click',async e=>{
   }
   if(t.id==='gift'){giftOpen=true;ls.set('as-open',cfg.sorteo);t.classList.add('open');setTimeout(()=>{markSeen();render()},650);return}
   if(t.id==='share'){const url=location.href.split('#')[0];location.href='https://wa.me/?text='+encodeURIComponent(`🎁 ¡Juguemos amigo secreto! Entra aquí, escribe tu nombre y una clave, y anota tus deseos:\n${url}`);return}
-  if(t.id==='addw'){const v=$('#nw').value.trim();if(!v)return;const d=[...(P(me.id).deseos||[]),v].slice(0,20);$('#nw').value='';$('#nw').blur();await db.doc('personas/'+me.id).update({deseos:d});return}
-  if(t.dataset.dw!==undefined){const d=(P(me.id).deseos||[]).filter((_,i)=>i!==+t.dataset.dw);await db.doc('personas/'+me.id).update({deseos:d});return}
-  if(t.id==='send'){const v=$('#mt').value.trim();if(!v)return;const anon=$('#anon').checked;t.disabled=true;await db.collection('muro').add({de:anon?'':me.nombre,txt:v.slice(0,500),t:Date.now()});$('#mt').value='';$('#mt').blur();t.disabled=false;render();return}
+  if(t.id==='addw'){const v=$('#nw').value.trim();if(!v&&!wishImg)return;t.disabled=true;let item=v;
+    if(wishImg){const ref=db.collection('fotos').doc();await ref.set({img:wishImg,p:me.id,t:Date.now()});fotos[ref.id]=wishImg;item={x:v||'Mira la foto',f:ref.id}}
+    const d=[...(P(me.id).deseos||[]),item].slice(0,20);wishImg='';wishTxt='';fotoMsg='';$('#nw').value='';$('#nw').blur();await db.doc('personas/'+me.id).update({deseos:d});render();return}
+  if(t.id==='wrm'){wishTxt=$('#nw').value;wishImg='';render();return}
+  if(t.id==='mrm'){muroTxt=$('#mt').value;muroAnon=$('#anon').checked;muroImg='';render();return}
+  if(t.dataset.dw!==undefined){const all=P(me.id).deseos||[],gone=all[+t.dataset.dw];if(gone&&gone.f)db.doc('fotos/'+gone.f).delete();const d=all.filter((_,i)=>i!==+t.dataset.dw);await db.doc('personas/'+me.id).update({deseos:d});return}
+  if(t.id==='send'){const v=$('#mt').value.trim();if(!v&&!muroImg)return;const anon=$('#anon').checked;t.disabled=true;t.textContent='Publicando…';
+    const doc={de:anon?'':me.nombre,txt:v.slice(0,500),t:Date.now()};if(muroImg)doc.img=muroImg;
+    try{await db.collection('muro').add(doc);muroImg='';muroTxt='';muroAnon=false;fotoMsg=''}catch(e){fotoMsg='No se pudo publicar. Intenta con otra foto.';muroTxt=v}
+    document.activeElement?.blur();t.disabled=false;render();return}
   if(t.dataset.re){const [id,k]=t.dataset.re.split(':');const m=msgs.find(x=>x.id===id);const mine=m&&m.r&&(m.r[k]||[]).includes(me.id);await db.doc('muro/'+id).update({['r.'+k]:mine?FV.arrayRemove(me.id):FV.arrayUnion(me.id)});return}
   if(t.dataset.dm){if(isAdmin())await db.doc('muro/'+t.dataset.dm).delete();return}
   if(t.dataset.chat){const who=t.dataset.chat,inp=$('#ci'+who),v=inp.value.trim();if(!v)return;t.disabled=true;
@@ -265,19 +293,26 @@ app.addEventListener('click',async e=>{
   if(t.dataset.unlock){if(!confirmBox(t,'Toca otra vez para desbloquear'))return;await db.doc('personas/'+t.dataset.unlock).update({reset:true});return}
   if(t.dataset.kick){if(confirmBox(t,'¿Seguro? Toca otra vez para quitar'))await db.doc('personas/'+t.dataset.kick).delete();return}
   if(t.id==='reset'){if(!confirmBox(t,'¿Seguro? Toca otra vez para borrar TODO'))return;t.disabled=true;t.textContent='Borrando…';
-    const refs=[];for(const c of ['personas','sorteo','muro','respaldo','revelado'])(await db.collection(c).get()).docs.forEach(d=>refs.push(d.ref));
+    const refs=[];for(const c of ['personas','sorteo','muro','respaldo','revelado','fotos'])(await db.collection(c).get()).docs.forEach(d=>refs.push(d.ref));
     (await db.collectionGroup('m').get()).docs.forEach(d=>refs.push(d.ref));
     for(let i=0;i<refs.length;i+=400){const b=db.batch();refs.slice(i,i+400).forEach(r=>b.delete(r));await b.commit()}
     await CFG.delete();tab='inicio';logout();return}
   if(t.id==='logout'){if(confirmBox(t,'Toca otra vez para salir'))logout();return}
 });
 function confirmBox(t,txt){if(t.dataset.sure)return true;t.dataset.sure=1;const old=t.textContent;t.textContent=txt;setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent=old}},3500);return false}
-app.addEventListener('change',async e=>{const s=e.target.closest('select[data-ex]');if(s&&!adm()){orgOk=0;render();return}if(s)await db.doc('personas/'+s.dataset.ex).update({no:s.value})});
+app.addEventListener('change',async e=>{const f=e.target.closest('input[type=file]');
+  if(f){const file=f.files&&f.files[0];if(!file)return;const w=f.id;f.blur();
+    if(w==='mfile'){muroTxt=$('#mt')?$('#mt').value:''}else{wishTxt=$('#nw')?$('#nw').value:''}document.activeElement?.blur();
+    if(w==='mfile'){muroTxt=$('#mt')?$('#mt').value:'';muroAnon=$('#anon')?$('#anon').checked:false}else{wishTxt=$('#nw')?$('#nw').value:''}
+    fotoMsg='Preparando la foto…';render();
+    try{const u=await shrink(file);if(w==='mfile')muroImg=u;else wishImg=u;fotoMsg=''}catch(_){fotoMsg='No se pudo leer esa foto. Prueba con otra.'}
+    render();return}
+  const s=e.target.closest('select[data-ex]');if(s&&!adm()){orgOk=0;render();return}if(s)await db.doc('personas/'+s.dataset.ex).update({no:s.value})});
 app.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName==='TEXTAREA')return;const b={nw:'addw',cia:'[data-chat=a]',cib:'[data-chat=b]',lpin:'lgo',rpin:'rgo',apin:'agate',pb:'chpin'}[e.target.id];if(b){e.preventDefault();const el=b.startsWith('[')?$(b):$('#'+b);el&&el.click()}});
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(tab==='org'&&b.dataset.t!=='org')orgOk=0;tab=b.dataset.t;editId=null;document.activeElement?.blur();if(tab==='inicio'&&giftOpen)markSeen();render();scrollTo(0,0)});
 
 const info=()=>`${cfg.presupuesto?`<span class="pill">💰 ${esc(cfg.presupuesto)}</span>`:''}${cfg.fecha?`<span class="pill">📅 ${esc(cfg.fecha)}</span>`:''}`;
-const wl=p=>(p&&p.deseos&&p.deseos.length)?`<ul class="wl">${p.deseos.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:'<p class="hint">Todavía no ha escrito deseos.</p>';
+const wl=p=>(p&&p.deseos&&p.deseos.length)?`<ul class="wl">${p.deseos.map(d=>`<li>${wishItem(d)}</li>`).join('')}</ul>`:'<p class="hint">Todavía no ha escrito deseos.</p>';
 const hora=t=>new Date(t).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 
 function chat(list,mineIsYo,otherLabel,key,ph){
@@ -310,12 +345,12 @@ function renderInicio(){
 }
 function renderDeseos(){
   const mine=P(me.id)||{};
-  app.innerHTML=`<div class="card me"><h2>Mis deseos</h2>${(mine.deseos||[]).length?`<ul class="wl">${mine.deseos.map((d,i)=>`<li>${esc(d)} <button class="del" data-dw="${i}" aria-label="Borrar">✕</button></li>`).join('')}</ul>`:'<p class="hint">Escribe ideas de regalos que te gustaría recibir.</p>'}<div class="row" style="margin-top:8px"><input id="nw" maxlength="120" placeholder="ej. Unos audífonos, talla M…"><button class="pri" id="addw" style="flex:0 0 auto">Agregar</button></div></div>
+  app.innerHTML=`<div class="card me"><h2>Mis deseos</h2>${(mine.deseos||[]).length?`<ul class="wl">${mine.deseos.map((d,i)=>`<li>${wishItem(d)} <button class="del" data-dw="${i}" aria-label="Borrar">✕</button></li>`).join('')}</ul>`:'<p class="hint">Escribe ideas de regalos que te gustaría recibir. Puedes agregar una foto.</p>'}<div class="row" style="margin-top:8px"><input id="nw" maxlength="120" placeholder="ej. Unos audífonos, talla M…" value="${esc(wishTxt)}"></div>${wishImg?`<div class="prev"><img src="${wishImg}" alt="Foto elegida"><button class="del" id="wrm">✕ Quitar foto</button></div>`:''}<div class="row" style="margin-top:8px"><label class="fbtn">📷 Foto<input class="vh" type="file" accept="image/*" id="wfile"></label><button class="pri" id="addw">Agregar deseo</button></div><div class="hint">${esc(fotoMsg)}</div></div>
   <div class="card"><h2>Los deseos de todos</h2>${people.filter(p=>p.id!==me.id).map(p=>`<div class="person"><b>${esc(p.nombre)}</b>${wl(p)}</div>`).join('')||'<p class="hint">Aún no hay nadie más.</p>'}</div>`;
 }
 function renderMuro(){
-  app.innerHTML=`<div class="card"><h2>Muro familiar</h2><textarea id="mt" rows="3" maxlength="500" placeholder="Escribe algo para todos… o una pista 😉"></textarea><label class="chk"><input type="checkbox" id="anon"> Enviar como anónimo 🎅</label><button class="pri full" id="send">Publicar</button></div>`+
-  (msgs.map(m=>`<div class="msg"><b>${m.de?esc(m.de):'🎅 Anónimo'}</b><p>${esc(m.txt)}</p><div class="react">${REACT.map(([k,em])=>{const l=(m.r&&m.r[k])||[];return `<button data-re="${esc(m.id)}:${k}" class="${l.includes(me.id)?'on':''}">${em}${l.length?` ${l.length}`:''}</button>`}).join('')}</div><small>${hora(m.t)}</small>${isAdmin()?` <button class="del" data-dm="${esc(m.id)}">Borrar</button>`:''}</div>`).join('')||'<p class="hint" style="text-align:center">Nadie ha escrito todavía.</p>');
+  app.innerHTML=`<div class="card"><h2>Muro familiar</h2><textarea id="mt" rows="3" maxlength="500" placeholder="Escribe algo para todos… o una pista 😉">${esc(muroTxt)}</textarea>${muroImg?`<div class="prev"><img src="${muroImg}" alt="Foto elegida"><button class="del" id="mrm">✕ Quitar foto</button></div>`:''}<label class="chk"><input type="checkbox" id="anon"${muroAnon?' checked':''}> Enviar como anónimo 🎅</label><div class="row"><label class="fbtn">📷 Foto<input class="vh" type="file" accept="image/*" id="mfile"></label><button class="pri" id="send">Publicar</button></div><div class="hint">${esc(fotoMsg)}</div></div>`+
+  (msgs.map(m=>`<div class="msg"><b>${m.de?esc(m.de):'🎅 Anónimo'}</b>${m.txt?`<p>${esc(m.txt)}</p>`:''}${okImg(m.img)?`<img class="mimg" src="${m.img}" alt="Foto" data-zoom="1">`:''}<div class="react">${REACT.map(([k,em])=>{const l=(m.r&&m.r[k])||[];return `<button data-re="${esc(m.id)}:${k}" class="${l.includes(me.id)?'on':''}">${em}${l.length?` ${l.length}`:''}</button>`}).join('')}</div><small>${hora(m.t)}</small>${isAdmin()?` <button class="del" data-dm="${esc(m.id)}">Borrar</button>`:''}</div>`).join('')||'<p class="hint" style="text-align:center">Nadie ha escrito todavía.</p>');
 }
 const nuevos=()=>cfg.sorteo?people.filter(p=>(p.t||0)>(cfg.sorteoT||0)&&cfg.sorteoT):[];
 const avisoNuevos=()=>{const n=nuevos();return n.length?`<div class="card" style="border-color:#e23"><h2>⚠️ Repite el sorteo</h2><p>${n.map(p=>esc(p.nombre)).join(', ')} ${n.length>1?'entraron':'entró'} después del sorteo y no ${n.length>1?'tienen':'tiene'} amigo secreto. Ve a ⚙️ Organizar y toca “Repetir sorteo”.</p></div>`:''};
@@ -345,6 +380,8 @@ async function doDraw(t){
   batch.set(CFG,{sorteo:num,ultimo:num,sorteoT:Date.now(),revelar:false},{merge:true});await batch.commit();
   myResult=null;giftOpen=false;tab='inicio';render();loadResult();
 }
+app.addEventListener('click',e=>{const im=e.target.closest('img[data-zoom]');if(!im)return;const lb=$('#lb');lb.querySelector('img').src=im.src;lb.hidden=false});
+$('#lb').addEventListener('click',()=>{$('#lb').hidden=true});
 render();watchThreads();
 }
 </script>
